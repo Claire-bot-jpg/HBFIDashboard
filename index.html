@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBFI 2024 Financial Dashboard - Board Overview</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background: #FFFFFF;
+            color: #2C3E50;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dashboard {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 80px 1fr;
+            padding: 0;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #003D5C 0%, #0073A8 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .header-info {
+            text-align: right;
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 140px 1fr 180px;
+            gap: 15px;
+            padding: 15px;
+            background: #F8F9FA;
+        }
+
+        /* KPI Cards */
+        .kpi-section {
+            grid-column: 1 / 4;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-top: 3px solid #003D5C;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-top-color: #D35400;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            color: #7F8C8D;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #003D5C;
+            margin-bottom: 3px;
+        }
+
+        .kpi-change {
+            font-size: 10px;
+            color: #7F8C8D;
+        }
+
+        .kpi-change.positive {
+            color: #27AE60;
+        }
+
+        .kpi-change.negative {
+            color: #C0392B;
+        }
+
+        /* Chart Cards */
+        .chart-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #003D5C;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #F8F9FA;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+
+        /* Bottom Section */
+        .bottom-section {
+            grid-column: 1 / 4;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .info-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #003D5C;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #F8F9FA;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 11px;
+            border-bottom: 1px solid #F8F9FA;
+        }
+
+        .metric-label {
+            color: #7F8C8D;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            color: #003D5C;
+            font-weight: 700;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(0, 61, 92, 0.05) 0%, rgba(0, 115, 168, 0.05) 100%);
+            border-left: 3px solid #D35400;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+
+        .highlight-box p {
+            font-size: 11px;
+            line-height: 1.5;
+            margin: 4px 0;
+        }
+
+        .highlight-box strong {
+            color: #003D5C;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .risk-low {
+            background: #E8F5E9;
+            color: #27AE60;
+        }
+
+        .risk-medium {
+            background: #FFF3E0;
+            color: #F39C12;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .tab {
+            padding: 6px 12px;
+            background: #F8F9FA;
+            border: none;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #7F8C8D;
+        }
+
+        .tab:hover {
+            background: #E8F4F8;
+        }
+
+        .tab.active {
+            background: #003D5C;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media print {
+            body {
+                overflow: visible;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>HBFI 2024 Financial Dashboard</h1>
+            </div>
+            <div class="header-info">
+                <div style="font-size: 14px; font-weight: 600;">Board Overview</div>
+                <div>Year Ended 31 December 2024</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- KPI Section -->
+            <div class="kpi-section">
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Profit After Tax</div>
+                    <div class="kpi-value">€3.9m</div>
+                    <div class="kpi-change negative">▼ 69% YoY</div>
+                </div>
+                
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Total Funding</div>
+                    <div class="kpi-value">€1.01bn</div>
+                    <div class="kpi-change">55 facilities</div>
+                </div>
+                
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Loan Portfolio</div>
+                    <div class="kpi-value">€291m</div>
+                    <div class="kpi-change negative">▼ 5.8% YoY</div>
+                </div>
+                
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Net Interest</div>
+                    <div class="kpi-value">€9.1m</div>
+                    <div class="kpi-change negative">▼ 41.9% YoY</div>
+                </div>
+                
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Homes Funded</div>
+                    <div class="kpi-value">4,691</div>
+                    <div class="kpi-change">13,186 total</div>
+                </div>
+                
+                <div class="kpi-card" onclick="highlightKPI(this)">
+                    <div class="kpi-label">Completed</div>
+                    <div class="kpi-value">4,618</div>
+                    <div class="kpi-change positive">1,780 in 2024</div>
+                </div>
+            </div>
+
+            <!-- Chart 1: Financial Performance -->
+            <div class="chart-card">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab(event, 'financialChart')">Financial</button>
+                    <button class="tab" onclick="switchTab(event, 'balanceChart')">Balance Sheet</button>
+                </div>
+                
+                <div id="financialChart" class="tab-content active">
+                    <div class="chart-title">Income Statement (€m)</div>
+                    <div class="chart-container">
+                        <canvas id="incomeChart"></canvas>
+                    </div>
+                </div>
+                
+                <div id="balanceChart" class="tab-content">
+                    <div class="chart-title">Assets & Liabilities (€m)</div>
+                    <div class="chart-container">
+                        <canvas id="assetsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart 2: Housing Mix -->
+            <div class="chart-card">
+                <div class="chart-title">Housing Mix & Flow (2024)</div>
+                <div class="chart-container">
+                    <canvas id="housingChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Portfolio Analysis -->
+            <div class="chart-card">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab(event, 'portfolioChart')">Portfolio</button>
+                    <button class="tab" onclick="switchTab(event, 'geographicChart')">Activity</button>
+                </div>
+                
+                <div id="portfolioChart" class="tab-content active">
+                    <div class="chart-title">Loan Maturity Profile</div>
+                    <div class="chart-container">
+                        <canvas id="maturityChart"></canvas>
+                    </div>
+                </div>
+                
+                <div id="geographicChart" class="tab-content">
+                    <div class="chart-title">Cash Flow Activity (€m)</div>
+                    <div class="chart-container">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Section -->
+            <div class="bottom-section">
+                <!-- Key Financials -->
+                <div class="info-card">
+                    <div class="info-title">Key Financial Metrics</div>
+                    <div class="metric-row">
+                        <span class="metric-label">Interest Income</span>
+                        <span class="metric-value">€25.2m (▼8.7%)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Interest Expense</span>
+                        <span class="metric-value">€16.1m (▲34.9%)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Operating Expenses</span>
+                        <span class="metric-value">€8.9m (▲4.9%)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Total Equity</span>
+                        <span class="metric-value">€27.0m (▲17.0%)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">ISIF Funding Drawn</span>
+                        <span class="metric-value">€305.3m</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Available Facility</span>
+                        <span class="metric-value">€425m</span>
+                    </div>
+                </div>
+
+                <!-- Risk & Governance -->
+                <div class="info-card">
+                    <div class="info-title">Risk & Governance</div>
+                    <div class="metric-row">
+                        <span class="metric-label">Credit Risk</span>
+                        <span class="risk-indicator risk-low">Low</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Liquidity Risk</span>
+                        <span class="risk-indicator risk-low">Low</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Loan Impairments</span>
+                        <span class="metric-value">€0 (Nil)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Board Meetings</span>
+                        <span class="metric-value">8 (7+1)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Audit Meetings</span>
+                        <span class="metric-value">6</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Gender Balance</span>
+                        <span class="metric-value">57% F / 43% M</span>
+                    </div>
+                </div>
+
+                <!-- Key Insights -->
+                <div class="info-card">
+                    <div class="info-title">Board Considerations</div>
+                    <div class="highlight-box">
+                        <p><strong>Margin Pressure:</strong> Interest expense ▲35% while income ▼9%</p>
+                        <p><strong>Portfolio Mix:</strong> 36% apartments vs 64% houses</p>
+                        <p><strong>Commitments:</strong> €645m undrawn vs €425m available</p>
+                        <p><strong>S24 Review:</strong> Ministerial review underway (Q2 2025)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching function
+        function switchTab(event, chartId) {
+            const card = event.target.closest('.chart-card');
+            const tabs = card.querySelectorAll('.tab');
+            const contents = card.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(chartId).classList.add('active');
+        }
+
+        // KPI highlight function
+        function highlightKPI(element) {
+            document.querySelectorAll('.kpi-card').forEach(card => {
+                card.style.borderTopColor = '#003D5C';
+            });
+            element.style.borderTopColor = '#D35400';
+        }
+
+        // Chart configurations
+        const chartDefaults = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: { 
+                        boxWidth: 12,
+                        padding: 8,
+                        font: { size: 10 }
+                    }
+                }
+            }
+        };
+
+        // Income Statement Chart
+        const incomeCtx = document.getElementById('incomeChart').getContext('2d');
+        new Chart(incomeCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Interest\nIncome', 'Interest\nExpense', 'Net\nInterest', 'Other\nIncome', 'Op\nExpenses', 'Profit'],
+                datasets: [{
+                    label: '2024 (€m)',
+                    data: [25.2, -16.1, 9.1, 4.3, -8.9, 3.9],
+                    backgroundColor: ['#27AE60', '#C0392B', '#0073A8', '#F39C12', '#C0392B', '#003D5C']
+                }]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { font: { size: 9 } }
+                    },
+                    x: {
+                        ticks: { font: { size: 9 } }
+                    }
+                }
+            }
+        });
+
+        // Assets Chart
+        const assetsCtx = document.getElementById('assetsChart').getContext('2d');
+        new Chart(assetsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['2023', '2024'],
+                datasets: [
+                    {
+                        label: 'Loans',
+                        data: [309.2, 291.3],
+                        backgroundColor: '#003D5C'
+                    },
+                    {
+                        label: 'Cash',
+                        data: [43.9, 46.2],
+                        backgroundColor: '#0073A8'
+                    },
+                    {
+                        label: 'Funding',
+                        data: [-325.1, -305.3],
+                        backgroundColor: '#D35400'
+                    }
+                ]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        ticks: { font: { size: 9 } }
+                    },
+                    x: {
+                        ticks: { font: { size: 9 } }
+                    }
+                }
+            }
+        });
+
+        // Housing Mix Chart
+        const housingCtx = document.getElementById('housingChart').getContext('2d');
+        new Chart(housingCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Social/Affordable (44%)', 'Private (56%)'],
+                datasets: [{
+                    data: [44, 56],
+                    backgroundColor: ['#0073A8', '#D35400']
+                }]
+            },
+            options: {
+                ...chartDefaults,
+                plugins: {
+                    ...chartDefaults.plugins,
+                    legend: {
+                        ...chartDefaults.plugins.legend,
+                        position: 'right'
+                    }
+                }
+            }
+        });
+
+        // Maturity Profile Chart
+        const maturityCtx = document.getElementById('maturityChart').getContext('2d');
+        new Chart(maturityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['< 1 Year', '1-5 Years'],
+                datasets: [{
+                    label: 'Loans (€m)',
+                    data: [104.1, 187.2],
+                    backgroundColor: ['#D35400', '#003D5C']
+                }]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { font: { size: 9 } }
+                    },
+                    x: {
+                        ticks: { font: { size: 9 } }
+                    }
+                }
+            }
+        });
+
+        // Activity Chart
+        const activityCtx = document.getElementById('activityChart').getContext('2d');
+        new Chart(activityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Advances', 'Repayments'],
+                datasets: [{
+                    label: '2024 (€m)',
+                    data: [434.8, 473.8],
+                    backgroundColor: ['#0073A8', '#27AE60']
+                }]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { font: { size: 9 } }
+                    },
+                    x: {
+                        ticks: { font: { size: 9 } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
